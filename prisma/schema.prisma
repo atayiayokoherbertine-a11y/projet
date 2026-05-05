@@ -1,0 +1,321 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(uuid()) @db.Uuid
+  name          String?
+  email         String    @unique
+  emailVerified DateTime? @map("email_verified") @db.Timestamptz(6)
+  image         String?
+  password      String
+  firstName     String?
+  lastName      String?
+  phone         String?
+  role          Role      @default(USER)
+  accounts      Account[]
+  sessions      Session[]
+  products      Product[]
+  orders        Order[]
+  annonces      Annonce[]
+  cartItems     CartItem[]
+  addresses     Address[]
+  reviews       Review[]
+  wishlists     Wishlist[]
+  notifications Notification[]
+  sentMessages  Message[] @relation("sender")
+  receivedMessages Message[] @relation("receiver")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Account {
+  id                 String    @id @default(uuid()) @db.Uuid
+  userId             String    @map("user_id") @db.Uuid
+  type               String
+  provider           String
+  providerAccountId  String    @map("provider_account_id")
+  refresh_token      String?   @db.Text
+  access_token       String?   @db.Text
+  expires_at         Int?
+  token_type         String?
+  scope              String?
+  id_token           String?   @db.Text
+  session_state      String?
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(uuid()) @db.Uuid
+  sessionToken String   @unique @map("session_token") @db.Text
+  userId       String   @map("user_id") @db.Uuid
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+enum Role {
+  USER
+  SELLER
+  ADMIN
+}
+
+model Product {
+  id            String         @id @default(uuid()) @db.Uuid
+  name          String
+  description   String?
+  price         Decimal        @db.Decimal(10, 2)
+  categoryId    String         @db.Uuid
+  category      Category       @relation(fields: [categoryId], references: [id])
+  stockQuantity Int            @default(0)
+  imageUrl      String?
+  rating        Decimal?       @db.Decimal(3, 2)
+  sellerId      String         @db.Uuid
+  seller        User           @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  orderItems    OrderItem[]
+  reviews       Review[]
+  wishlists     Wishlist[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([categoryId])
+  @@index([sellerId])
+}
+
+model Order {
+  id                String     @id @default(uuid()) @db.Uuid
+  userId            String?    @db.Uuid
+  orderNumber       String     @unique
+  total             Decimal    @db.Decimal(10, 2)
+  status            String     @default("pending") // "pending", "confirmed", "shipped", "delivered", "cancelled"
+  shippingAddress   String?
+  paymentMethod     String?
+  estimatedDelivery DateTime?
+  couponId          String?
+  user              User?      @relation(fields: [userId], references: [id])
+  orderItems        OrderItem[]
+  payments          Payment[]
+  returns           Return[]
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  @@index([userId])
+}
+
+model OrderItem {
+  id    String  @id @default(uuid()) @db.Uuid
+  orderId String @db.Uuid
+  productId String @db.Uuid
+  quantity Int
+  price Decimal @db.Decimal(10, 2)
+  order Order @relation(fields: [orderId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model CartItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  productId String   @db.Uuid
+  quantity  Int      @default(1)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, productId])
+  @@map("cart_items")
+}
+
+model Annonce {
+  id          String   @id @default(uuid()) @db.Uuid
+  title       String
+  description String
+  imageUrl    String?
+  price       Decimal? @db.Decimal(10, 2)
+  category    String?
+  location    String?
+  contactInfo String?
+  status      String   @default("active")
+  expiresAt   DateTime @map("expires_at")
+  sellerId    String   @map("seller_id") @db.Uuid
+  seller      User     @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("annonces")
+}
+
+// Catégories de produits
+model Category {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String    @unique
+  description String?
+  slug        String    @unique
+  imageUrl    String?
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("categories")
+}
+
+// Adresses des utilisateurs (livraison, facturation)
+model Address {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName    String
+  phone       String
+  street      String
+  city        String
+  state       String?
+  postalCode  String
+  country     String
+  isDefault   Boolean  @default(false)
+  addressType String   @default("shipping") // "shipping" ou "billing"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("addresses")
+}
+
+// Avis et commentaires des produits
+model Review {
+  id        String   @id @default(uuid()) @db.Uuid
+  productId String   @db.Uuid
+  userId    String   @db.Uuid
+  rating    Int      // 1-5 stars
+  comment   String?
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([productId, userId])
+  @@map("reviews")
+}
+
+// Liste de souhaits/Favoris
+model Wishlist {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  productId String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+  @@map("wishlists")
+}
+
+// Enregistrement des paiements
+model Payment {
+  id              String   @id @default(uuid()) @db.Uuid
+  orderId         String   @db.Uuid
+  order           Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amount          Decimal  @db.Decimal(10, 2)
+  paymentMethod   String   // "card", "mobile_money", "bank_transfer", etc.
+  paymentStatus   String   @default("pending") // "pending", "completed", "failed", "refunded"
+  transactionId   String?
+  reference       String?  @unique
+  metadata        String?  @db.Text // JSON data
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([orderId])
+  @@map("payments")
+}
+
+// Notifications utilisateurs
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String   // "order", "product", "promotion", etc.
+  isRead    Boolean  @default(false)
+  data      String?  @db.Text // JSON data (ex: orderId, productId, etc.)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([isRead])
+  @@map("notifications")
+}
+
+// Messages entre vendeurs et acheteurs
+model Message {
+  id          String   @id @default(uuid()) @db.Uuid
+  senderId    String   @db.Uuid
+  receiverId  String   @db.Uuid
+  sender      User     @relation("sender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver    User     @relation("receiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  subject     String?
+  content     String   @db.Text
+  isRead      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([senderId])
+  @@index([receiverId])
+  @@map("messages")
+}
+
+// Retours et remboursements
+model Return {
+  id          String   @id @default(uuid()) @db.Uuid
+  orderId     String   @db.Uuid
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  reason      String
+  status      String   @default("pending") // "pending", "approved", "rejected", "completed"
+  refundAmount Decimal  @db.Decimal(10, 2)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("returns")
+}
+
+// Codes de réduction/Coupons
+model Coupon {
+  id            String   @id @default(uuid()) @db.Uuid
+  code          String   @unique
+  description   String?
+  discountType  String   // "percentage" ou "fixed"
+  discountValue Decimal  @db.Decimal(10, 2)
+  minAmount     Decimal? @db.Decimal(10, 2)
+  maxUses       Int?
+  currentUses   Int      @default(0)
+  isActive      Boolean  @default(true)
+  expiresAt     DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("coupons")
+}

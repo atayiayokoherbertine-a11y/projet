@@ -1,0 +1,30 @@
+<svg viewBox="0 0 700 550" xmlns="http://www.w3.org/2000/svg">
+  <!-- WiFi signals (curved lines on left) -->
+  <g stroke="#D0D0D0" stroke-width="22" fill="none" stroke-linecap="round">
+    <path d="M 60 260 Q 20 200 60 140" stroke-width="20"/>
+    <path d="M 120 290 Q 50 180 120 80" stroke-width="20"/>
+    <path d="M 180 310 Q 80 160 180 30" stroke-width="20"/>
+  </g>
+
+  <!-- S letter with curves -->
+  <g fill="none" stroke="#D0D0D0" stroke-width="35" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 250 120 Q 330 120 330 170 Q 330 210 280 230 Q 330 250 330 310 Q 330 360 250 360 Q 170 360 170 310"/>
+  </g>
+
+  <!-- E letter with horizontal lines -->
+  <g fill="none" stroke="#D0D0D0" stroke-width="35" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 420 120 L 420 360 M 420 120 L 570 120 M 420 240 L 550 240 M 420 360 L 570 360"/>
+  </g>
+
+  <!-- Horizontal bars on right (accent elements) -->
+  <g fill="#D0D0D0" opacity="0.4">
+    <rect x="420" y="170" width="150" height="25" rx="3"/>
+    <rect x="450" y="250" width="130" height="25" rx="3"/>
+    <rect x="380" y="320" width="160" height="25" rx="3"/>
+  </g>
+
+  <!-- Smart Electro text below -->
+  <text x="350" y="480" font-family="'Arial', 'Helvetica', sans-serif" font-size="60" font-weight="300" text-anchor="middle" fill="#D0D0D0" letter-spacing="3">
+    Smart Electro
+  </text>
+</svg>
